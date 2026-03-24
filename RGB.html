@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>색 편집 - 그림판</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #f0f0f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 13px;
+    }
+
+    .dialog {
+      background: #f5f5f5;
+      border: 1px solid #999;
+      box-shadow: 3px 3px 10px rgba(0,0,0,0.3);
+      width: 500px;
+      padding: 16px;
+    }
+
+    .dialog-title {
+      background: linear-gradient(to right, #0078d7, #0050a0);
+      color: white;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: bold;
+      margin: -16px -16px 16px -16px;
+    }
+
+    .main-area {
+      display: flex;
+      gap: 14px;
+    }
+
+    /* 왼쪽 - 스펙트럼 + 밝기 */
+    .picker-area {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .spectrum-wrapper {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      cursor: crosshair;
+      border: 1px solid #999;
+    }
+
+    .spectrum-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .spectrum-cursor {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border: 2px solid white;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px black;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .brightness-wrapper {
+      position: relative;
+      width: 20px;
+      height: 200px;
+      cursor: ns-resize;
+      border: 1px solid #999;
+    }
+
+    .brightness-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .brightness-cursor {
+      position: absolute;
+      left: -4px;
+      width: 28px;
+      height: 4px;
+      background: white;
+      border: 1px solid black;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    /* 오른쪽 - 입력 영역 */
+    .input-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 기본 색상 팔레트 */
+    .basic-colors-section {
+      margin-bottom: 4px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .basic-palette {
+      display: grid;
+      grid-template-columns: repeat(8, 22px);
+      gap: 2px;
+    }
+
+    .palette-swatch {
+      width: 22px;
+      height: 18px;
+      border: 1px solid #888;
+      cursor: pointer;
+    }
+
+    .palette-swatch:hover {
+      border: 2px solid #000;
+    }
+
+    /* 색상 미리보기 */
+    .color-preview-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-preview-box {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #888;
+    }
+
+    .color-new {
+      width: 50px;
+      height: 24px;
+      background: #ff0000;
+    }
+
+    .color-current {
+      width: 50px;
+      height: 24px;
+      background: #ff0000;
+    }
+
+    .preview-label {
+      font-size: 11px;
+      color: #555;
+    }
+
+    /* 수치 입력 */
+    .values-section {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .value-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .value-label {
+      width: 22px;
+      font-size: 12px;
+      color: #333;
+      text-align: right;
+    }
+
+    .value-label-long {
+      width: 22px;
+      font-size: 11px;
+      color: #333;
+    }
+
+    .value-input {
+      width: 50px;
+      height: 22px;
+      border: 1px solid #888;
+      padding: 0 4px;
+      font-size: 12px;
+      text-align: right;
+      background: white;
+    }
+
+    .value-input:focus {
+      outline: 2px solid #0078d7;
+      outline-offset: -1px;
+    }
+
+    .hex-input {
+      width: 68px;
+      text-align: left;
+    }
+
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: #ccc;
+      margin: 4px 0;
+    }
+
+    /* 버튼 */
+    .button-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      padding: 4px 16px;
+      height: 26px;
+      font-size: 12px;
+      border: 1px solid #888;
+      background: #e8e8e8;
+      cursor: pointer;
+      min-width: 70px;
+    }
+
+    .btn:hover {
+      background: #d0d0d0;
+    }
+
+    .btn-primary {
+      background: #e8e8e8;
+    }
+
+    /* 사용자 지정 색 추가 버튼 */
+    .add-custom-btn {
+      font-size: 11px;
+      color: #0050a0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+    }
+
+    .add-custom-btn:hover {
+      color: #003070;
+    }
+
+    /* 사용자 지정 색 팔레트 */
+    .custom-palette {
+      display: grid;
+      grid-template-columns: repeat(8, 22px);
+      gap: 2px;
+    }
+
+    .custom-swatch {
+      width: 22px;
+      height: 18px;
+      border: 1px solid #888;
+      background: white;
+      cursor: pointer;
+    }
+
+    .custom-swatch:hover {
+      border: 2px solid #000;
+    }
+
+    /* 하단 입력 영역 */
+    .bottom-area {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #ccc;
+    }
+
+    .bottom-inputs {
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .hsl-rgb-wrapper {
+      display: flex;
+      gap: 24px;
+      flex: 1;
+    }
+
+    .hex-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      justify-content: flex-end;
+    }
+
+    .group-label {
+      font-size: 11px;
+      font-weight: bold;
+      color: #444;
+      margin-bottom: 3px;
+    }
+
+    .hsl-group, .rgb-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="dialog">
+  <div class="dialog-title">색 편집</div>
+
+  <div class="main-area">
+    <!-- 왼쪽: 스펙트럼 + 밝기 슬라이더 -->
+    <div class="picker-area">
+      <div class="spectrum-wrapper" id="spectrumWrapper">
+        <canvas class="spectrum-canvas" id="spectrumCanvas" width="200" height="200"></canvas>
+        <div class="spectrum-cursor" id="spectrumCursor"></div>
+      </div>
+      <div class="brightness-wrapper" id="brightnessWrapper">
+        <canvas class="brightness-canvas" id="brightnessCanvas" width="20" height="200"></canvas>
+        <div class="brightness-cursor" id="brightnessCursor" style="top: 0px;"></div>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 입력 + 팔레트 -->
+    <div class="input-area">
+
+      <!-- 기본 색상 -->
+      <div class="basic-colors-section">
+        <div class="section-label">기본 색(B):</div>
+        <div class="basic-palette" id="basicPalette"></div>
+      </div>
+
+      <!-- 사용자 지정 색 -->
+      <div>
+        <div class="section-label">사용자 지정 색(C):</div>
+        <div class="custom-palette" id="customPalette"></div>
+        <button class="add-custom-btn" id="addCustomBtn">사용자 지정 색 추가(D) &gt;&gt;</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 색 미리보기 -->
+      <div class="color-preview-section">
+        <div class="color-preview-box">
+          <div class="color-new" id="colorNew"></div>
+          <div class="color-current" id="colorCurrent"></div>
+        </div>
+        <div>
+          <div class="preview-label">새 색</div>
+          <div class="preview-label" style="margin-top: 8px;">현재 색</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 하단: HSL + RGB + 16진수 -->
+  <div class="bottom-area">
+    <div class="bottom-inputs">
+      <div class="hsl-rgb-wrapper">
+        <div class="hsl-group">
+          <div class="group-label">색조/채도/명도</div>
+          <div class="value-row">
+            <span class="value-label">색조(E):</span>
+            <input class="value-input" id="inputH" type="number" min="0" max="360" value="0" />
+          </div>
+          <div class="value-row">
+            <span class="value-label">채도(S):</span>
+            <input class="value-input" id="inputS" type="number" min="0" max="240" value="240" />
+          </div>
+          <div class="value-row">
+            <span class="value-label">명도(L):</span>
+            <input class="value-input" id="inputL" type="number" min="0" max="240" value="120" />
+          </div>
+        </div>
+
+        <div class="rgb-group">
+          <div class="group-label">빨강/녹색/파랑</div>
+          <div class="value-row">
+            <span class="value-label">빨강(R):</span>
+            <input class="value-input" id="inputR" type="number" min="0" max="255" value="255" />
+          </div>
+          <div class="value-row">
+            <span class="value-label">녹색(G):</span>
+            <input class="value-input" id="inputG" type="number" min="0" max="255" value="0" />
+          </div>
+          <div class="value-row">
+            <span class="value-label">파랑(B):</span>
+            <input class="value-input" id="inputB" type="number" min="0" max="255" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="hex-section">
+        <div class="group-label">16진수</div>
+        <div class="value-row">
+          <input class="value-input hex-input" id="inputHex" type="text" maxlength="6" value="FF0000" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 버튼 -->
+  <div class="button-row">
+    <button class="btn btn-primary" id="btnOk">확인</button>
+    <button class="btn" id="btnCancel">취소</button>
+  </div>
+</div>
+
+<script>
+  // ── 기본 색상 팔레트 ──────────────────────────────────────────
+  const BASIC_COLORS = [
+    '#000000','#808080','#800000','#808000','#008000','#008080','#000080','#800080',
+    '#ffffff','#c0c0c0','#ff0000','#ffff00','#00ff00','#00ffff','#0000ff','#ff00ff',
+    '#ff8040','#804000','#804040','#408080','#004080','#8000ff','#ff0080','#ff8000',
+    '#ffff80','#80ff00','#00ff80','#80ffff','#8080ff','#ff80ff','#ff4040','#40ff40',
+  ];
+
+  const basicPalette = document.getElementById('basicPalette');
+  BASIC_COLORS.forEach(color => {
+    const swatch = document.createElement('div');
+    swatch.className = 'palette-swatch';
+    swatch.style.background = color;
+    swatch.addEventListener('click', () => setColorFromHex(color.replace('#', '')));
+    basicPalette.appendChild(swatch);
+  });
+
+  // ── 사용자 지정 색 팔레트 ─────────────────────────────────────
+  const customPalette = document.getElementById('customPalette');
+  const customSwatches = [];
+  let customSlot = 0;
+  for (let i = 0; i < 16; i++) {
+    const swatch = document.createElement('div');
+    swatch.className = 'custom-swatch';
+    swatch.addEventListener('click', () => {
+      const bg = swatch.style.background;
+      if (bg && bg !== 'white' && bg !== 'rgb(255, 255, 255)') {
+        const hex = cssColorToHex(bg);
+        if (hex) setColorFromHex(hex);
+      }
+    });
+    customSwatches.push(swatch);
+    customPalette.appendChild(swatch);
+  }
+
+  document.getElementById('addCustomBtn').addEventListener('click', () => {
+    customSwatches[customSlot % 16].style.background = '#' + currentHex;
+    customSlot++;
+  });
+
+  function cssColorToHex(cssColor) {
+    const tmp = document.createElement('canvas');
+    tmp.width = tmp.height = 1;
+    const ctx = tmp.getContext('2d');
+    ctx.fillStyle = cssColor;
+    ctx.fillRect(0, 0, 1, 1);
+    const d = ctx.getImageData(0, 0, 1, 1).data;
+    return toHex(d[0]) + toHex(d[1]) + toHex(d[2]);
+  }
+
+  // ── 상태 변수 ────────────────────────────────────────────────
+  let currentH = 0;    // 0-360
+  let currentS = 1.0;  // 0-1
+  let currentV = 1.0;  // 0-1 (Value/Brightness)
+  let currentHex = 'FF0000';
+
+  // 스펙트럼 커서 위치 (0-1)
+  let specX = 1.0;
+  let specY = 0.0;
+  // 밝기 커서 위치 (0-1)
+  let brightY = 0.0;
+
+  // ── Canvas 그리기 ─────────────────────────────────────────────
+  const specCanvas = document.getElementById('spectrumCanvas');
+  const specCtx = specCanvas.getContext('2d');
+  const brightCanvas = document.getElementById('brightnessCanvas');
+  const brightCtx = brightCanvas.getContext('2d');
+
+  function drawSpectrum() {
+    const W = specCanvas.width, H = specCanvas.height;
+    // 가로: 전체 색조(무지개) 그라디언트
+    const gradHue = specCtx.createLinearGradient(0, 0, W, 0);
+    for (let i = 0; i <= 6; i++) {
+      gradHue.addColorStop(i / 6, `hsl(${i * 60}, 100%, 50%)`);
+    }
+    specCtx.fillStyle = gradHue;
+    specCtx.fillRect(0, 0, W, H);
+
+    // 세로: 위→아래 검정 오버레이 (밝기)
+    const gradDark = specCtx.createLinearGradient(0, 0, 0, H);
+    gradDark.addColorStop(0, 'rgba(0,0,0,0)');
+    gradDark.addColorStop(1, 'rgba(0,0,0,1)');
+    specCtx.fillStyle = gradDark;
+    specCtx.fillRect(0, 0, W, H);
+
+    // 채도에 따라 흰색 오버레이
+    const satOverlay = specCtx.createLinearGradient(0, 0, W, 0);
+    satOverlay.addColorStop(0, `rgba(255,255,255,0)`);
+    satOverlay.addColorStop(1, `rgba(255,255,255,0)`);
+    const grayAlpha = 1 - currentS;
+    specCtx.fillStyle = `rgba(128,128,128,${grayAlpha})`;
+    specCtx.fillRect(0, 0, W, H);
+  }
+
+  function drawBrightness() {
+    // 채도 슬라이더: 위=채도 최대(현재 색상), 아래=무채색(회색)
+    const W = brightCanvas.width, H = brightCanvas.height;
+    const [r, g, b] = hsvToRgb(currentH, 1, currentV);
+    const grayVal = Math.round(currentV * 255);
+    const grad = brightCtx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, `rgb(${r},${g},${b})`);
+    grad.addColorStop(1, `rgb(${grayVal},${grayVal},${grayVal})`);
+    brightCtx.fillStyle = grad;
+    brightCtx.fillRect(0, 0, W, H);
+  }
+
+  function updateCursors() {
+    const specCursor = document.getElementById('spectrumCursor');
+    const brightCursor = document.getElementById('brightnessCursor');
+    specCursor.style.left = (specX * specCanvas.width) + 'px';
+    specCursor.style.top = (specY * specCanvas.height) + 'px';
+    brightCursor.style.top = (brightY * brightCanvas.height) + 'px';
+  }
+
+  // ── 색상 변환 유틸 ────────────────────────────────────────────
+  function toHex(n) {
+    return Math.round(n).toString(16).padStart(2, '0').toUpperCase();
+  }
+
+  // HSV → RGB
+  function hsvToRgb(h, s, v) {
+    h = h % 360;
+    const c = v * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60)       { r = c; g = x; b = 0; }
+    else if (h < 120) { r = x; g = c; b = 0; }
+    else if (h < 180) { r = 0; g = c; b = x; }
+    else if (h < 240) { r = 0; g = x; b = c; }
+    else if (h < 300) { r = x; g = 0; b = c; }
+    else              { r = c; g = 0; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+
+  // RGB → HSV
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const d = max - min;
+    let h = 0, s = 0, v = max;
+    if (d !== 0) {
+      s = d / max;
+      if (max === r) h = ((g - b) / d + 6) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, v];
+  }
+
+  // HSV → HSL (그림판식 0-240 스케일)
+  function hsvToHslPaint(h, s, v) {
+    const l = v * (1 - s / 2);
+    const sl = (l === 0 || l === 1) ? 0 : (v - l) / Math.min(l, 1 - l);
+    return [
+      Math.round(h / 360 * 240),      // H: 0-240
+      Math.round(sl * 240),           // S: 0-240
+      Math.round(l * 240)             // L: 0-240
+    ];
+  }
+
+  // HSL paint scale → HSV
+  function hslPaintToHsv(hp, sp, lp) {
+    const h = hp / 240 * 360;
+    const l = lp / 240;
+    const sl = sp / 240;
+    const v = l + sl * Math.min(l, 1 - l);
+    const s = v === 0 ? 0 : 2 * (1 - l / v);
+    return [h, s, v];
+  }
+
+  // ── 메인 업데이트 ─────────────────────────────────────────────
+  function updateAll(source) {
+    const [r, g, b] = hsvToRgb(currentH, currentS, currentV);
+    currentHex = toHex(r) + toHex(g) + toHex(b);
+
+    // 미리보기
+    document.getElementById('colorNew').style.background = '#' + currentHex;
+
+    // 입력 값 업데이트 (변경한 소스 제외)
+    if (source !== 'rgb') {
+      document.getElementById('inputR').value = r;
+      document.getElementById('inputG').value = g;
+      document.getElementById('inputB').value = b;
+    }
+    if (source !== 'hex') {
+      document.getElementById('inputHex').value = currentHex;
+    }
+    if (source !== 'hsl') {
+      const [hp, sp, lp] = hsvToHslPaint(currentH, currentS, currentV);
+      document.getElementById('inputH').value = hp;
+      document.getElementById('inputS').value = sp;
+      document.getElementById('inputL').value = lp;
+    }
+
+    // 스펙트럼/밝기 다시 그리기
+    drawSpectrum();
+    drawBrightness();
+    updateCursors();
+  }
+
+  // ── 스펙트럼 클릭/드래그 ─────────────────────────────────────
+  function handleSpectrumInteraction(e) {
+    const rect = specCanvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    specX = x;
+    specY = y;
+    currentH = x * 360;  // 가로 = 색조
+    currentV = 1 - y;    // 세로 = 밝기
+    updateAll('spectrum');
+  }
+
+  let draggingSpectrum = false;
+  specCanvas.addEventListener('mousedown', (e) => {
+    draggingSpectrum = true;
+    handleSpectrumInteraction(e);
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (draggingSpectrum) handleSpectrumInteraction(e);
+  });
+  document.addEventListener('mouseup', () => draggingSpectrum = false);
+
+  // ── 밝기 슬라이더 클릭/드래그 ────────────────────────────────
+  function handleBrightnessInteraction(e) {
+    const rect = brightCanvas.getBoundingClientRect();
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    brightY = y;
+    currentS = 1 - y;  // 위=채도 최대, 아래=무채색
+    updateAll('brightness');
+  }
+
+  let draggingBrightness = false;
+  brightCanvas.addEventListener('mousedown', (e) => {
+    draggingBrightness = true;
+    handleBrightnessInteraction(e);
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (draggingBrightness) handleBrightnessInteraction(e);
+  });
+  document.addEventListener('mouseup', () => draggingBrightness = false);
+
+  // ── RGB 입력 ─────────────────────────────────────────────────
+  function onRgbInput() {
+    const r = parseInt(document.getElementById('inputR').value) || 0;
+    const g = parseInt(document.getElementById('inputG').value) || 0;
+    const b = parseInt(document.getElementById('inputB').value) || 0;
+    const [h, s, v] = rgbToHsv(
+      Math.max(0, Math.min(255, r)),
+      Math.max(0, Math.min(255, g)),
+      Math.max(0, Math.min(255, b))
+    );
+    currentH = h; currentS = s; currentV = v;
+    specX = h / 360; specY = 1 - v;
+    brightY = 1 - s;
+    updateAll('rgb');
+  }
+
+  ['inputR', 'inputG', 'inputB'].forEach(id => {
+    document.getElementById(id).addEventListener('input', onRgbInput);
+  });
+
+  // ── HSL 입력 ─────────────────────────────────────────────────
+  function onHslInput() {
+    const hp = parseInt(document.getElementById('inputH').value) || 0;
+    const sp = parseInt(document.getElementById('inputS').value) || 0;
+    const lp = parseInt(document.getElementById('inputL').value) || 0;
+    const [h, s, v] = hslPaintToHsv(
+      Math.max(0, Math.min(240, hp)),
+      Math.max(0, Math.min(240, sp)),
+      Math.max(0, Math.min(240, lp))
+    );
+    currentH = h; currentS = s; currentV = v;
+    specX = h / 360; specY = 1 - v;
+    brightY = 1 - s;
+    updateAll('hsl');
+  }
+
+  ['inputH', 'inputS', 'inputL'].forEach(id => {
+    document.getElementById(id).addEventListener('input', onHslInput);
+  });
+
+  // ── 16진수 입력 ───────────────────────────────────────────────
+  document.getElementById('inputHex').addEventListener('input', function () {
+    const val = this.value.replace(/[^0-9a-fA-F]/g, '');
+    this.value = val;
+    if (val.length === 6) {
+      setColorFromHex(val);
+    }
+  });
+
+  function setColorFromHex(hex) {
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+    if (isNaN(r) || isNaN(g) || isNaN(b)) return;
+    const [h, s, v] = rgbToHsv(r, g, b);
+    currentH = h; currentS = s; currentV = v;
+    specX = h / 360; specY = 1 - v;
+    brightY = 1 - s;
+    updateAll('hex');
+  }
+
+  // ── 확인/취소 ─────────────────────────────────────────────────
+  document.getElementById('btnOk').addEventListener('click', () => {
+    document.getElementById('colorCurrent').style.background = '#' + currentHex;
+    alert('선택된 색상: #' + currentHex);
+  });
+
+  document.getElementById('btnCancel').addEventListener('click', () => {
+    document.getElementById('colorNew').style.background =
+      document.getElementById('colorCurrent').style.background;
+    const hex = cssColorToHex(document.getElementById('colorCurrent').style.background);
+    if (hex) setColorFromHex(hex);
+  });
+
+  // ── 초기화 ────────────────────────────────────────────────────
+  setColorFromHex('FF0000');
+</script>
+</body>
+</html>
